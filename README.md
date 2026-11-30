@@ -1,0 +1,40 @@
+# FinEntity : le sentiment de chaque entité dans une actualité financière
+
+Le projet prend un paragraphe d'actualité financière en anglais. Il doit renvoyer chaque entité citée (entreprise, organisation, classe d'actifs) avec sa position dans le texte et son sentiment : positif, négatif ou neutre.
+
+Le projet est construit étape par étape. Étape en cours : les données.
+
+## Installation
+
+Il faut [uv](https://docs.astral.sh/uv/). Dans le dossier du projet :
+
+```bash
+uv sync
+```
+
+## Lancer le notebook
+
+```bash
+uv run jupyter lab notebooks/finentity.ipynb
+```
+
+Le dataset est téléchargé depuis Hugging Face au premier lancement (version fixée).
+
+## Vérifier la mise en forme du code
+
+Le code suit les conventions Python (PEP 8, lignes de 88 caractères au plus), vérifiées par ruff :
+
+```bash
+uv run ruff format src notebooks
+uv run ruff check src notebooks
+```
+
+## Organisation
+
+| Emplacement | Contenu |
+|---|---|
+| `RAPPORT.md` | Le rapport, complété à chaque étape |
+| `src/finentity/` | Le code |
+| `notebooks/` | Le notebook des expériences |
+| `data/raw/` | Le dataset d'origine, téléchargé (non versionné) |
+| `data/processed/` | Le dataset nettoyé et le découpage (test, 5 plis) |

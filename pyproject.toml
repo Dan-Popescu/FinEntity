@@ -1,0 +1,33 @@
+[project]
+name = "finentity"
+version = "0.1.0"
+description = "Entity-level sentiment analysis on financial news (FinEntity dataset)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pandas==3.0.6",
+    "jupyter==1.1.1",
+    "scikit-learn==1.9.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.6,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pandas-stubs==3.0.5.260914",
+    "ruff==0.13.3",
+]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, PEP 8 naming, common bugs, simpler code
+select = ["E", "W", "F", "I", "N", "B", "SIM", "UP"]
+
+[tool.pyright]
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
