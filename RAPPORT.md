@@ -143,12 +143,66 @@ C'est le format habituel des datasets de NER (celui de MultiNERD vu en cours). L
 
 ### 4.2 La mesure : le F1 strict sur la position (notebook 3.2)
 
-Une entité trouvée est **juste** si son début et sa fin sont exactement ceux d'une entité annotée. Le sentiment n'est pas regardé. C'est la règle du 3.1, sans le sentiment.
+Une entité trouvée est **juste** si son début et sa fin sont exactement ceux d'une entité annotée. Le sentiment n'est pas regardé. C'est la règle du 3.1 de ce rapport, sans le sentiment.
 
-**La référence.** Mesuré ainsi, en validation croisée, le dictionnaire du 3.2 obtient :
+**La référence.** Mesuré ainsi, en validation croisée, le dictionnaire du 3.2 de ce rapport obtient :
 
 | | Précision | Rappel | F1 |
 |---|---|---|---|
 | Dictionnaire (5 plis ensemble) | 0,811 | 0,526 | **0,638** |
 
 Quand il trouve un nom, il a souvent raison (précision 0,81), mais il rate presque la moitié des entités : celles absentes de l'entraînement.
+
+### 4.3 Un modèle pré-entraîné : bert-base-cased (notebook 3.3)
+
+**Le principe : le transfer learning.** BERT est un modèle qui a déjà lu une grande quantité de texte anglais : il sait reconnaître le rôle d'un mot d'après les mots qui l'entourent. On lui ajoute une dernière couche qui donne une étiquette (`B-ENT`, `I-ENT` ou `O`) à chaque mot, puis on l'entraîne sur nos paragraphes. La version `cased` distingue les majuscules : une majuscule aide à repérer un nom.
+
+BERT découpe les mots rares en morceaux (« Huhtamaki » devient « Hu », « ##ht », « ##ama », « ##ki »). Seul le premier morceau de chaque mot est entraîné et lu, les autres sont ignorés.
+
+**Pourquoi.** Le dictionnaire ne peut pas trouver un nom qu'il n'a jamais vu. BERT, lui, peut deviner d'après le contexte : dans « X shares rose 3% », X est presque sûrement une entreprise.
+
+**Les réglages**, fixés à l'avance et non ajustés : 4 passes sur les données d'entraînement, taux d'apprentissage 3e-5, lots de 16 paragraphes, graine 42. Les ajuster sur les plis de validation croisée gonflerait un peu le score mesuré.
+
+**La mesure.** Même validation croisée que le dictionnaire : pour chaque pli, un nouveau modèle est entraîné sur les 4 autres plis, puis mesuré sur ce pli. Le test n'est pas utilisé.
+
+**Résultat.**
+
+| Pli mesuré | Précision | Rappel | F1 |
+|---|---|---|---|
+| pli 1 | 0,936 | 0,945 | 0,940 |
+| pli 2 | 0,957 | 0,963 | 0,960 |
+| pli 3 | 0,914 | 0,965 | 0,939 |
+| pli 4 | 0,911 | 0,934 | 0,922 |
+| pli 5 | 0,945 | 0,985 | 0,964 |
+| **Les 5 plis ensemble** | **0,932** | **0,958** | **0,945** |
+
+| | Précision | Rappel | F1 |
+|---|---|---|---|
+| Dictionnaire | 0,811 | 0,526 | 0,638 |
+| bert-base-cased | 0,932 | 0,958 | **0,945** |
+
+- Le rappel passe de 0,53 à 0,96 : BERT trouve les entités qu'il n'a jamais vues.
+- Le score varie peu d'un pli à l'autre (0,922 à 0,964), bien moins que celui du dictionnaire (0,579 à 0,713).
+- **Coût :** environ 9 minutes d'entraînement par pli sur un processeur ordinaire (4 cœurs, sans carte graphique), 45 minutes pour les 5 plis. Les étiquettes prédites sont enregistrées dans `data/processed/ner_bert_cv_tags.json`, et le notebook les relit au lieu de tout réentraîner.
+
+### 4.4 Les erreurs de BERT (notebook 3.4)
+
+Sur les 1 700 entités annotées des 5 plis, il reste 152 erreurs, de trois types.
+
+| Type | Nombre | Exemples |
+|---|---|---|
+| Entité en trop : trouvée, mais ne touche aucune entité annotée | 71 | Musk, Biden, Tokyo, Berlin, COVID, Black Friday |
+| Mauvaises limites : touche une entité annotée, sans les mêmes début et fin | 48 | « Hargreaves » pour « Hargreaves Lansdown », « Google owner » pour « Google » |
+| Entité ratée : aucune entité trouvée ne la touche | 33 | FAA, CONSOB, MUFG, Google, Twitter |
+
+**Les entités en trop.** Le dataset n'annote que les entreprises, organisations et actifs financiers, pas les personnes, les lieux ou les événements. Le modèle a en partie appris « nom propre » au lieu de « entité financière » : il marque Musk, Tokyo ou COVID. Seules 8 des 71 portent un nom annoté ailleurs dans le dataset (OPEC, SEC, IBES…) : pour celles-là, c'est l'annotation qui est incohérente. Quelques erreurs sont des morceaux de « U.S. » : le point reçoit `I-ENT` sans `B-ENT` devant, et devient une entité à lui seul.
+
+**Les mauvaises limites.** Le modèle coupe les noms longs (« Van » et « Phat Holdings Group » au lieu de « Van Thinh Phat Holdings Group ») ou ajoute un mot voisin. Une partie vient d'annotations hésitantes : « Brent crude » est annoté entier dans un paragraphe, « Brent » seul dans un autre.
+
+**Les entités ratées.** Ce sont surtout des sigles (FAA, NSE, CONSOB, MUFG, GSK) et des entreprises citées en passant.
+
+**Pistes d'amélioration**, à mesurer de la même façon :
+
+- interdire les suites d'étiquettes impossibles (un `I-ENT` après un `O`), ce qui supprime les entités d'un seul signe de ponctuation ;
+- essayer un modèle entraîné sur du texte financier ;
+- pour la suite du projet : une entité en trop ne coûte peut-être pas cher si la tâche de sentiment lui donne « Neutral ». Il faudra le vérifier sur la tâche complète.

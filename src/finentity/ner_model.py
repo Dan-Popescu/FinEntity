@@ -16,6 +16,7 @@ from transformers import (
     TrainingArguments,
     set_seed,
 )
+from transformers.utils import logging as transformers_logging
 
 from finentity.config import DATA_DIR
 from finentity.ner import TAGS, NerParagraph
@@ -78,6 +79,9 @@ def load_tokenizer():
 def train(paragraphs: list[NerParagraph], settings: TrainingSettings, output_dir: Path):
     """Fine-tune bert-base-cased on the paragraphs; return the model and tokenizer."""
     set_seed(settings.seed)
+    # Only errors: the loading report and progress bars would flood the notebook.
+    transformers_logging.set_verbosity_error()
+    transformers_logging.disable_progress_bar()
     tokenizer = load_tokenizer()
     model = AutoModelForTokenClassification.from_pretrained(
         MODEL_NAME,
@@ -98,6 +102,7 @@ def train(paragraphs: list[NerParagraph], settings: TrainingSettings, output_dir
         save_strategy="no",
         logging_strategy="epoch",
         report_to="none",
+        disable_tqdm=True,
     )
     trainer = Trainer(
         model=model,
