@@ -113,3 +113,42 @@ Nous avons vérifié la mesure : elle donne 1 avec les réponses annotées elles
 - Parmi ces 894, seules 503 ont le bon sentiment : un même nom n'a pas toujours le même sentiment, il dépend de ce que dit le paragraphe.
 
 **Conclusion.** Un bon modèle doit lire le paragraphe, et pas seulement reconnaître des noms.
+
+## 4. Première tâche : trouver les entités (NER)
+
+**Le choix.** Nous coupons le problème en deux tâches, faites l'une après l'autre :
+
+1. **trouver les entités** dans le texte, sans leur sentiment (reconnaissance d'entités nommées, ou NER) ;
+2. **donner un sentiment** à chaque entité trouvée (étape suivante du projet).
+
+**Pourquoi.** Le dictionnaire montre que les deux tâches échouent pour des raisons différentes : il rate la moitié des entités (un nom jamais vu lui échappe) et, quand il les trouve, il se trompe souvent de sentiment. Séparer les deux permet de mesurer et d'améliorer chaque tâche à part, et de savoir d'où vient chaque erreur.
+
+### 4.1 Le dataset NER (notebook 3.1)
+
+**Le principe.** Chaque paragraphe est coupé en mots : une suite de lettres et de chiffres, ou un signe de ponctuation seul (« S&P 500 » donne « S », « & », « P », « 500 »). Chaque mot reçoit une étiquette :
+
+| Étiquette | Sens |
+|---|---|
+| `B-ENT` | premier mot d'une entité |
+| `I-ENT` | mot suivant d'une même entité |
+| `O` | mot hors entité |
+
+Par exemple, « Johnson & Johnson <JNJ.N> shares gained » devient `B-ENT I-ENT I-ENT O O O O O O O`.
+
+C'est le format habituel des datasets de NER (celui de MultiNERD vu en cours). La position de chaque mot dans le texte est gardée : on peut ainsi revenir des étiquettes aux positions en caractères, et mesurer avec la même règle stricte qu'avant.
+
+**Vérification.** Aucune entité ne commence ou ne finit au milieu d'un mot. En repartant des étiquettes, on retrouve exactement les 2 101 entités annotées (F1 = 1).
+
+**Résultat.** 968 paragraphes, 47 391 mots : 2 101 `B-ENT`, 1 881 `I-ENT`, 43 409 `O`. Le dataset est enregistré dans `data/processed/ner.jsonl`, avec le même découpage (test et 5 plis).
+
+### 4.2 La mesure : le F1 strict sur la position (notebook 3.2)
+
+Une entité trouvée est **juste** si son début et sa fin sont exactement ceux d'une entité annotée. Le sentiment n'est pas regardé. C'est la règle du 3.1, sans le sentiment.
+
+**La référence.** Mesuré ainsi, en validation croisée, le dictionnaire du 3.2 obtient :
+
+| | Précision | Rappel | F1 |
+|---|---|---|---|
+| Dictionnaire (5 plis ensemble) | 0,811 | 0,526 | **0,638** |
+
+Quand il trouve un nom, il a souvent raison (précision 0,81), mais il rate presque la moitié des entités : celles absentes de l'entraînement.
