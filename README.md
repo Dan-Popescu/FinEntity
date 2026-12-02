@@ -2,7 +2,7 @@
 
 Le projet prend un paragraphe d'actualité financière en anglais. Il doit renvoyer chaque entité citée (entreprise, organisation, classe d'actifs) avec sa position dans le texte et son sentiment : positif, négatif ou neutre.
 
-Le projet est construit étape par étape. Étape en cours : trouver les entités (NER), avec bert-base-cased.
+Le projet est construit étape par étape. Étapes faites : les données, trouver les entités (NER), puis donner un sentiment à chaque entité (F1 de la tâche complète : 0,817).
 
 ## Installation
 
@@ -37,4 +37,4 @@ uv run ruff check src notebooks
 | `src/finentity/` | Le code |
 | `notebooks/` | Le notebook des expériences |
 | `data/raw/` | Le dataset d'origine, téléchargé (non versionné) |
-| `data/processed/` | Le dataset nettoyé, le découpage (test, 5 plis), le dataset NER et les étiquettes prédites par BERT |
+| `data/processed/` | Le dataset nettoyé, le découpage (test, 5 plis), le dataset NER, le dataset de sentiment et les prédictions des modèles |

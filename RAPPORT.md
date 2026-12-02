@@ -206,3 +206,93 @@ Sur les 1 700 entités annotées des 5 plis, il reste 152 erreurs, de trois type
 - interdire les suites d'étiquettes impossibles (un `I-ENT` après un `O`), ce qui supprime les entités d'un seul signe de ponctuation ;
 - essayer un modèle entraîné sur du texte financier ;
 - pour la suite du projet : une entité en trop ne coûte peut-être pas cher si la tâche de sentiment lui donne « Neutral ». Il faudra le vérifier sur la tâche complète.
+
+## 5. Deuxième tâche : le sentiment de chaque entité
+
+**Le principe.** Un second modèle reçoit le paragraphe et **une** entité, et donne le sentiment de cette entité dans ce paragraphe. Dans la chaîne complète, le NER de la section 4 trouve les entités, puis ce modèle classe chacune d'elles.
+
+### 5.1 Le dataset de classification (notebook 4.1)
+
+Un exemple par entité : on entoure l'entité de deux nouveaux tokens, `[ENT]` et `[/ENT]`, et l'étiquette est son sentiment.
+
+> Nearly all major `[ENT]` S&P 500 `[/ENT]` sectors are red, with materials… → Negative
+
+Un paragraphe à trois entités donne trois exemples : le même texte, avec une entité marquée différente à chaque fois. C'est ce qui permet de donner des sentiments différents à deux entités d'une même phrase.
+
+**Résultat.** 2 101 exemples : 1 118 neutres, 492 négatifs, 491 positifs. Ils sont enregistrés dans `data/processed/sentiment.jsonl`, avec le même découpage (test et 5 plis).
+
+**Pourquoi on apprend sur les vraies entités.** Le classifieur s'entraîne sur les entités annotées, les seules dont on connaît le sentiment. Les entités trouvées par le NER ne servent qu'à l'utilisation et à la mesure de la chaîne complète.
+
+### 5.2 Deux références (notebook 4.2)
+
+Mesurées sur les vraies entités, en validation croisée :
+
+- **toujours `Neutral`**, le sentiment le plus fréquent ;
+- **le dictionnaire** : le sentiment le plus fréquent du nom dans les plis d'entraînement, `Neutral` si le nom n'y apparaît pas.
+
+On mesure l'**accuracy** (la part d'entités bien classées) et le **F1 macro** (la moyenne des F1 des trois sentiments). Le F1 macro ne monte que si les trois sentiments sont bien reconnus : « toujours `Neutral` » a une accuracy de 0,53 mais un F1 macro de 0,23.
+
+### 5.3 Le modèle : BERT, deux nouveaux tokens, des couches gelées et une tête de classification (notebook 4.3)
+
+- **Les nouveaux tokens.** `[ENT]` et `[/ENT]` sont ajoutés au vocabulaire de bert-base-cased, comme tokens spéciaux, jamais coupés en morceaux.
+- **La tête de classification.** Au-dessus de BERT, une couche donne une note à chacun des trois sentiments, à partir du token `[CLS]`, qui résume le paragraphe. Le sentiment retenu est celui qui a la plus haute note.
+- **Les couches gelées.** BERT a 12 couches. Les 8 premières, qui portent la connaissance générale de la langue, sont figées. Les 4 dernières et la tête sont entraînées. Les embeddings des mots sont figés aussi, sauf ceux des deux nouveaux tokens : ils partent sans sens et doivent être appris. On vérifie sur un petit entraînement que la première couche ne bouge pas, que la dernière bouge, et que seules les lignes de `[ENT]` et `[/ENT]` changent dans le vocabulaire.
+
+Au total, 27 % des paramètres sont entraînés (28,9 millions sur 108,3 millions).
+
+**Pourquoi geler.** Avec 1 700 exemples d'entraînement par pli, entraîner tout BERT risque de lui faire oublier ce qu'il sait de la langue. Les premières couches, plus générales, servent telles quelles. Les dernières, plus proches de la tâche, s'adaptent.
+
+**Les réglages**, fixés à l'avance et non ajustés : 8 couches gelées, 4 passes, taux d'apprentissage 5e-5, lots de 16, graine 42. Il n'y a pas de weight decay, car il réduirait aussi les lignes figées du vocabulaire.
+
+**Coût :** 17 à 23 minutes d'entraînement par pli sur un processeur, environ 1 h 45 pour les 5 plis. Les sentiments prédits sont enregistrés dans `data/processed/sentiment_bert_cv_predictions.json`.
+
+**Résultat de la classification seule** (vraies entités, validation croisée) :
+
+| Méthode | Accuracy | F1 macro |
+|---|---|---|
+| Toujours `Neutral` | 0,534 | 0,232 |
+| Dictionnaire | 0,555 | 0,420 |
+| **BERT, 8 couches gelées** | **0,868** | **0,855** |
+
+D'un pli à l'autre, l'accuracy de BERT va de 0,848 à 0,887.
+
+Les confusions (lignes : vrai sentiment ; colonnes : sentiment prédit) :
+
+| | Positive | Negative | Neutral |
+|---|---|---|---|
+| **Positive** | 334 | 14 | 55 |
+| **Negative** | 25 | 328 | 37 |
+| **Neutral** | 58 | 36 | 813 |
+
+La plupart des erreurs se font avec `Neutral`. Positif et négatif sont rarement confondus (39 fois sur 793).
+
+### 5.4 La chaîne complète : NER puis sentiment (notebook 4.4)
+
+C'est la tâche du projet : on part du paragraphe seul, le NER trouve les entités, le classifieur leur donne un sentiment, et on mesure avec le F1 strict du 3.1 (début, fin et sentiment exacts). Pour chaque pli, le NER et le classifieur ont été entraînés sans ce pli.
+
+| Méthode | Précision | Rappel | F1 |
+|---|---|---|---|
+| Dictionnaire (3.2) | 0,456 | 0,296 | 0,359 |
+| NER BERT + toujours `Neutral` | 0,490 | 0,504 | 0,497 |
+| **NER BERT + sentiment BERT** | **0,806** | **0,828** | **0,817** |
+
+**Le résultat.** Le F1 de la tâche complète passe de 0,359 avec le dictionnaire à **0,817**.
+
+**D'où viennent les erreurs.** Sur les 1 700 entités annotées, le NER en trouve 1 628 au bon endroit, et le classifieur donne le bon sentiment à 1 407 d'entre elles (86 %). Les erreurs de sentiment pèsent donc trois fois plus que celles du NER (221 contre 72).
+
+**La faiblesse principale : les paragraphes aux sentiments mélangés (notebook 4.4).**
+
+| Paragraphes | Entités | Accuracy | F1 macro |
+|---|---|---|---|
+| À un seul sentiment | 1 413 | 0,920 | 0,911 |
+| À sentiments mélangés | 287 | 0,610 | 0,612 |
+
+Quand toutes les entités d'un paragraphe ont le même sentiment, le classifieur a raison 92 fois sur 100. Quand elles diffèrent (« Apple monte, Intel baisse »), il n'a raison que 61 fois sur 100. Il lit donc en partie le ton général du paragraphe plutôt que ce qui est dit de l'entité marquée. Par exemple, dans « Macy's raised its annual profit forecast, easing worries after recent disappointments from `[ENT]` Walmart `[/ENT]` », il donne Positive à Walmart, qui est annoté Negative.
+
+**Une explication probable.** La tête de classification part du token `[CLS]`, qui résume tout le paragraphe. L'entité marquée n'y pèse qu'indirectement.
+
+**Pistes d'amélioration**, à mesurer de la même façon :
+
+- faire partir la tête de classification du token `[ENT]`, placé sur l'entité, plutôt que de `[CLS]` ;
+- comparer avec moins de couches gelées (4, ou aucune) pour voir ce que le gel apporte ;
+- donner plus de poids aux paragraphes mélangés pendant l'entraînement.
