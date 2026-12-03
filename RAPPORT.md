@@ -296,3 +296,23 @@ Quand toutes les entités d'un paragraphe ont le même sentiment, le classifieur
 - faire partir la tête de classification du token `[ENT]`, placé sur l'entité, plutôt que de `[CLS]` ;
 - comparer avec moins de couches gelées (4, ou aucune) pour voir ce que le gel apporte ;
 - donner plus de poids aux paragraphes mélangés pendant l'entraînement.
+
+## 6. Tout en un appel : la fonction `analyze` (notebook 5)
+
+**Le principe.** La fonction `finentity.pipeline.analyze(texte, pipeline)` fait toute la tâche :
+
+1. elle coupe le texte en mots et demande au NER les entités ;
+2. elle marque chaque entité trouvée avec `[ENT]` … `[/ENT]` et demande son sentiment au classifieur ;
+3. elle renvoie la liste des entités, chacune avec son nom, sa position (début et fin en caractères) et son sentiment.
+
+**Les modèles définitifs.** Les deux modèles sont réentraînés avec les réglages mesurés en validation croisée, sur les 774 paragraphes hors test (les 5 plis réunis). Cela prend 36 minutes sur un processeur. Ils sont enregistrés dans `data/models/final/` en demi-précision (environ 200 Mo chacun, hors git), puis relus en pleine précision. Le test n'a toujours pas servi : il servira une seule fois, à la fin du projet, pour mesurer cette fonction.
+
+**Un essai sur des phrases inventées**, qui ne viennent pas du dataset :
+
+| Phrase | Résultat |
+|---|---|
+| Apple shares jumped 4% after strong iPhone sales, while Intel slumped on weak guidance. | Apple : Positive, iPhone : Positive, Intel : Negative |
+| Brent crude <LCOc1> rose 2% to $85 a barrel as OPEC signalled further output cuts. | Brent crude : Positive, OPEC : Neutral |
+| The Federal Reserve kept rates unchanged, and the S&P 500 ended the day flat. | Federal Reserve : Neutral, S&P 500 : Negative |
+
+La première phrase, aux sentiments mélangés, est bien traitée. Deux erreurs apparaissent : « iPhone » est un produit, pas une entreprise (le NER confond encore nom propre et entité financière, comme au 4.4), et le S&P 500 « flat » devrait être neutre.
