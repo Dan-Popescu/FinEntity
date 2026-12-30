@@ -16,6 +16,9 @@ from transformers import (
     AutoModelForSequenceClassification,
     AutoModelForTokenClassification,
     AutoTokenizer,
+    BertForSequenceClassification,
+    BertForTokenClassification,
+    PreTrainedTokenizerBase,
 )
 
 from finentity import ner_model, sentiment_model
@@ -33,10 +36,10 @@ SENTIMENT_DIR = FINAL_MODELS_DIR / "sentiment"
 
 @dataclass
 class Pipeline:
-    ner_model: torch.nn.Module
-    ner_tokenizer: object
-    sentiment_model: torch.nn.Module
-    sentiment_tokenizer: object
+    ner_model: BertForTokenClassification
+    ner_tokenizer: PreTrainedTokenizerBase
+    sentiment_model: BertForSequenceClassification
+    sentiment_tokenizer: PreTrainedTokenizerBase
 
 
 def save(model, tokenizer, directory: Path) -> None:

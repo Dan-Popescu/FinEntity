@@ -11,7 +11,9 @@ import torch
 from transformers import (
     AutoModelForTokenClassification,
     AutoTokenizer,
+    BertForTokenClassification,
     DataCollatorForTokenClassification,
+    PreTrainedTokenizerBase,
     Trainer,
     TrainingArguments,
     set_seed,
@@ -72,11 +74,13 @@ def encode(paragraph: NerParagraph, tokenizer) -> dict:
     return item
 
 
-def load_tokenizer():
+def load_tokenizer() -> PreTrainedTokenizerBase:
     return AutoTokenizer.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
 
 
-def train(paragraphs: list[NerParagraph], settings: TrainingSettings, output_dir: Path):
+def train(
+    paragraphs: list[NerParagraph], settings: TrainingSettings, output_dir: Path
+) -> tuple[BertForTokenClassification, PreTrainedTokenizerBase]:
     """Fine-tune bert-base-cased on the paragraphs; return the model and tokenizer."""
     set_seed(settings.seed)
     # Only errors: the loading report and progress bars would flood the notebook.
@@ -115,7 +119,11 @@ def train(paragraphs: list[NerParagraph], settings: TrainingSettings, output_dir
 
 
 @torch.no_grad()
-def predict_tags(paragraphs: list[NerParagraph], model, tokenizer) -> list[list[str]]:
+def predict_tags(
+    paragraphs: list[NerParagraph],
+    model: BertForTokenClassification,
+    tokenizer: PreTrainedTokenizerBase,
+) -> list[list[str]]:
     """The tag of each word: the tag the model gives to its first piece."""
     model.eval()
     all_tags: list[list[str]] = []

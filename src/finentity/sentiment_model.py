@@ -12,7 +12,9 @@ import torch
 from transformers import (
     AutoModelForSequenceClassification,
     AutoTokenizer,
+    BertForSequenceClassification,
     DataCollatorWithPadding,
+    PreTrainedTokenizerBase,
     Trainer,
     TrainingArguments,
     set_seed,
@@ -61,7 +63,7 @@ def quiet_transformers() -> None:
     transformers_logging.disable_progress_bar()
 
 
-def load_tokenizer():
+def load_tokenizer() -> PreTrainedTokenizerBase:
     """The bert-base-cased tokenizer, with the two entity tokens added."""
     quiet_transformers()
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME, revision=MODEL_REVISION)
@@ -70,7 +72,9 @@ def load_tokenizer():
     return tokenizer
 
 
-def build_model(tokenizer, frozen_layers: int):
+def build_model(
+    tokenizer: PreTrainedTokenizerBase, frozen_layers: int
+) -> BertForSequenceClassification:
     """bert-base-cased with a classification head and its first layers frozen.
 
     The word embeddings stay frozen, except the rows of the two new tokens,
@@ -100,7 +104,7 @@ def build_model(tokenizer, frozen_layers: int):
     return model
 
 
-def count_parameters(model) -> tuple[int, int]:
+def count_parameters(model: BertForSequenceClassification) -> tuple[int, int]:
     """(trained parameters, all parameters). The frozen embedding rows count as
     not trained."""
     total = sum(parameter.numel() for parameter in model.parameters())
@@ -118,7 +122,7 @@ def train(
     sentiments: list[str],
     settings: SentimentSettings,
     output_dir: Path,
-):
+) -> tuple[BertForSequenceClassification, PreTrainedTokenizerBase]:
     """Train the classifier on marked texts; return the model and tokenizer."""
     set_seed(settings.seed)
     tokenizer = load_tokenizer()
@@ -149,7 +153,10 @@ def train(
 
 @torch.no_grad()
 def predict_sentiments(
-    texts: list[str], model, tokenizer, batch_size: int = 32
+    texts: list[str],
+    model: BertForSequenceClassification,
+    tokenizer: PreTrainedTokenizerBase,
+    batch_size: int = 32,
 ) -> list[str]:
     model.eval()
     sentiments: list[str] = []
@@ -165,10 +172,10 @@ def predict_sentiments(
     return sentiments
 
 
-def save_predictions(path: Path, predictions: dict) -> None:
+def save_predictions(path: Path, predictions: dict[str, dict[str, str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(predictions), encoding="utf-8")
 
 
-def load_predictions(path: Path) -> dict:
+def load_predictions(path: Path) -> dict[str, dict[str, str]]:
     return json.loads(path.read_text(encoding="utf-8"))

@@ -37,4 +37,4 @@ uv run ruff check src notebooks
 | `src/finentity/` | Le code |
 | `notebooks/` | Le notebook des expériences |
 | `data/raw/` | Le dataset d'origine, téléchargé (non versionné) |
-| `data/processed/` | Le dataset nettoyé, le découpage (test, 5 plis), le dataset NER, le dataset de sentiment et les prédictions des modèles |
+| `data/processed/` | Le dataset nettoyé, le découpage (test, 5 folds), le dataset NER, le dataset de sentiment et les prédictions des modèles |

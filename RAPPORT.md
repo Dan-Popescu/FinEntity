@@ -56,7 +56,7 @@ Nous avons aussi vérifié trois cas qui poseraient problème plus tard : un par
 
 ### 2.5 Le découpage (notebook 1.8)
 
-**Le principe.** Nous mettons de côté un **test**, qui ne sert qu'une fois, à la fin, pour mesurer le modèle choisi. Le reste sert aux expériences, avec une **validation croisée en 5 plis** : le reste est coupé en 5 parts ; on entraîne 5 fois, à chaque fois sur 4 parts, et on mesure sur la 5e. Chaque paragraphe hors test est ainsi mesuré une fois. Une seule petite part de validation donnerait un score qui dépend beaucoup du hasard des paragraphes qui y tombent.
+**Le principe.** Nous mettons de côté un **test**, qui ne sert qu'une fois, à la fin, pour mesurer le modèle choisi. Le reste sert aux expériences, avec une **validation croisée en 5 folds** : le reste est coupé en 5 parts ; on entraîne 5 fois, à chaque fois sur 4 parts, et on mesure sur la 5e. Chaque paragraphe hors test est ainsi mesuré une fois. Une seule petite part de validation donnerait un score qui dépend beaucoup du hasard des paragraphes qui y tombent.
 
 **Garder les mêmes proportions.** Chaque paragraphe reçoit une étiquette : la liste des sentiments qu'il contient (« Positive », « Negative + Positive »…). Il y a 7 étiquettes possibles. Le tirage garde à peu près la même proportion de chaque étiquette dans chaque partie. Les deux paragraphes d'une copie restent ensemble.
 
@@ -67,7 +67,7 @@ Nous avons aussi vérifié trois cas qui poseraient problème plus tard : un par
 | Partie | Paragraphes |
 |---|---|
 | Test | 194 (20 %) |
-| Chaque pli de validation croisée | 154 ou 155 |
+| Chaque fold de validation croisée | 154 ou 155 |
 
 D'une partie à l'autre, la part de chaque étiquette varie de moins d'un point : par exemple, la part des paragraphes « Negative » va de 18,1 % à 18,7 %. Les 6 copies sont chacune restées dans une seule partie.
 
@@ -96,16 +96,16 @@ Nous avons vérifié la mesure : elle donne 1 avec les réponses annotées elles
 
 **Pourquoi.** C'est le point de comparaison de tous les modèles : un modèle qui ne fait pas mieux que ce dictionnaire n'apporte rien.
 
-**Comment on le mesure.** Avec la validation croisée : pour chaque pli, le dictionnaire est construit sur les 4 autres plis, puis mesuré sur ce pli. Le test n'est pas utilisé.
+**Comment on le mesure.** Avec la validation croisée : pour chaque fold, le dictionnaire est construit sur les 4 autres folds, puis mesuré sur ce fold. Le test n'est pas utilisé.
 
 **Résultat.**
 
 | | Précision | Rappel | F1 |
 |---|---|---|---|
-| Les 5 plis ensemble (1 700 entités annotées) | 0,456 | 0,296 | **0,359** |
+| Les 5 folds ensemble (1 700 entités annotées) | 0,456 | 0,296 | **0,359** |
 
 - Le calcul prend moins d'une seconde et ne coûte rien.
-- D'un pli à l'autre, le F1 va de 0,300 à 0,453 : le score dépend beaucoup des paragraphes mesurés. C'est pourquoi nous regardons les 5 plis ensemble.
+- D'un fold à l'autre, le F1 va de 0,300 à 0,453 : le score dépend beaucoup des paragraphes mesurés. C'est pourquoi nous regardons les 5 folds ensemble.
 
 **Ses deux faiblesses.**
 
@@ -139,7 +139,7 @@ C'est le format habituel des datasets de NER (celui de MultiNERD vu en cours). L
 
 **Vérification.** Aucune entité ne commence ou ne finit au milieu d'un mot. En repartant des étiquettes, on retrouve exactement les 2 101 entités annotées (F1 = 1).
 
-**Résultat.** 968 paragraphes, 47 391 mots : 2 101 `B-ENT`, 1 881 `I-ENT`, 43 409 `O`. Le dataset est enregistré dans `data/processed/ner.jsonl`, avec le même découpage (test et 5 plis).
+**Résultat.** 968 paragraphes, 47 391 mots : 2 101 `B-ENT`, 1 881 `I-ENT`, 43 409 `O`. Le dataset est enregistré dans `data/processed/ner.jsonl`, avec le même découpage (test et 5 folds).
 
 ### 4.2 La mesure : le F1 strict sur la position (notebook 3.2)
 
@@ -149,7 +149,7 @@ Une entité trouvée est **juste** si son début et sa fin sont exactement ceux 
 
 | | Précision | Rappel | F1 |
 |---|---|---|---|
-| Dictionnaire (5 plis ensemble) | 0,811 | 0,526 | **0,638** |
+| Dictionnaire (5 folds ensemble) | 0,811 | 0,526 | **0,638** |
 
 Quand il trouve un nom, il a souvent raison (précision 0,81), mais il rate presque la moitié des entités : celles absentes de l'entraînement.
 
@@ -161,20 +161,20 @@ BERT découpe les mots rares en morceaux (« Huhtamaki » devient « Hu », « #
 
 **Pourquoi.** Le dictionnaire ne peut pas trouver un nom qu'il n'a jamais vu. BERT, lui, peut deviner d'après le contexte : dans « X shares rose 3% », X est presque sûrement une entreprise.
 
-**Les réglages**, fixés à l'avance et non ajustés : 4 passes sur les données d'entraînement, taux d'apprentissage 3e-5, lots de 16 paragraphes, graine 42. Les ajuster sur les plis de validation croisée gonflerait un peu le score mesuré.
+**Les réglages**, fixés à l'avance et non ajustés : 4 passes sur les données d'entraînement, taux d'apprentissage 3e-5, lots de 16 paragraphes, graine 42. Les ajuster sur les folds de validation croisée gonflerait un peu le score mesuré.
 
-**La mesure.** Même validation croisée que le dictionnaire : pour chaque pli, un nouveau modèle est entraîné sur les 4 autres plis, puis mesuré sur ce pli. Le test n'est pas utilisé.
+**La mesure.** Même validation croisée que le dictionnaire : pour chaque fold, un nouveau modèle est entraîné sur les 4 autres folds, puis mesuré sur ce fold. Le test n'est pas utilisé.
 
 **Résultat.**
 
-| Pli mesuré | Précision | Rappel | F1 |
+| Fold mesuré | Précision | Rappel | F1 |
 |---|---|---|---|
-| pli 1 | 0,936 | 0,945 | 0,940 |
-| pli 2 | 0,957 | 0,963 | 0,960 |
-| pli 3 | 0,914 | 0,965 | 0,939 |
-| pli 4 | 0,911 | 0,934 | 0,922 |
-| pli 5 | 0,945 | 0,985 | 0,964 |
-| **Les 5 plis ensemble** | **0,932** | **0,958** | **0,945** |
+| fold_1 | 0,936 | 0,945 | 0,940 |
+| fold_2 | 0,957 | 0,963 | 0,960 |
+| fold_3 | 0,914 | 0,965 | 0,939 |
+| fold_4 | 0,911 | 0,934 | 0,922 |
+| fold_5 | 0,945 | 0,985 | 0,964 |
+| **Les 5 folds ensemble** | **0,932** | **0,958** | **0,945** |
 
 | | Précision | Rappel | F1 |
 |---|---|---|---|
@@ -182,12 +182,12 @@ BERT découpe les mots rares en morceaux (« Huhtamaki » devient « Hu », « #
 | bert-base-cased | 0,932 | 0,958 | **0,945** |
 
 - Le rappel passe de 0,53 à 0,96 : BERT trouve les entités qu'il n'a jamais vues.
-- Le score varie peu d'un pli à l'autre (0,922 à 0,964), bien moins que celui du dictionnaire (0,579 à 0,713).
-- **Coût :** environ 9 minutes d'entraînement par pli sur un processeur ordinaire (4 cœurs, sans carte graphique), 45 minutes pour les 5 plis. Les étiquettes prédites sont enregistrées dans `data/processed/ner_bert_cv_tags.json`, et le notebook les relit au lieu de tout réentraîner.
+- Le score varie peu d'un fold à l'autre (0,922 à 0,964), bien moins que celui du dictionnaire (0,579 à 0,713).
+- **Coût :** environ 9 minutes d'entraînement par fold sur un processeur ordinaire (4 cœurs, sans carte graphique), 45 minutes pour les 5 folds. Les étiquettes prédites sont enregistrées dans `data/processed/ner_bert_cv_tags.json`, et le notebook les relit au lieu de tout réentraîner.
 
 ### 4.4 Les erreurs de BERT (notebook 3.4)
 
-Sur les 1 700 entités annotées des 5 plis, il reste 152 erreurs, de trois types.
+Sur les 1 700 entités annotées des 5 folds, il reste 152 erreurs, de trois types.
 
 | Type | Nombre | Exemples |
 |---|---|---|
@@ -219,7 +219,7 @@ Un exemple par entité : on entoure l'entité de deux nouveaux tokens, `[ENT]` e
 
 Un paragraphe à trois entités donne trois exemples : le même texte, avec une entité marquée différente à chaque fois. C'est ce qui permet de donner des sentiments différents à deux entités d'une même phrase.
 
-**Résultat.** 2 101 exemples : 1 118 neutres, 492 négatifs, 491 positifs. Ils sont enregistrés dans `data/processed/sentiment.jsonl`, avec le même découpage (test et 5 plis).
+**Résultat.** 2 101 exemples : 1 118 neutres, 492 négatifs, 491 positifs. Ils sont enregistrés dans `data/processed/sentiment.jsonl`, avec le même découpage (test et 5 folds).
 
 **Pourquoi on apprend sur les vraies entités.** Le classifieur s'entraîne sur les entités annotées, les seules dont on connaît le sentiment. Les entités trouvées par le NER ne servent qu'à l'utilisation et à la mesure de la chaîne complète.
 
@@ -228,7 +228,7 @@ Un paragraphe à trois entités donne trois exemples : le même texte, avec une 
 Mesurées sur les vraies entités, en validation croisée :
 
 - **toujours `Neutral`**, le sentiment le plus fréquent ;
-- **le dictionnaire** : le sentiment le plus fréquent du nom dans les plis d'entraînement, `Neutral` si le nom n'y apparaît pas.
+- **le dictionnaire** : le sentiment le plus fréquent du nom dans les folds d'entraînement, `Neutral` si le nom n'y apparaît pas.
 
 On mesure l'**accuracy** (la part d'entités bien classées) et le **F1 macro** (la moyenne des F1 des trois sentiments). Le F1 macro ne monte que si les trois sentiments sont bien reconnus : « toujours `Neutral` » a une accuracy de 0,53 mais un F1 macro de 0,23.
 
@@ -240,11 +240,11 @@ On mesure l'**accuracy** (la part d'entités bien classées) et le **F1 macro** 
 
 Au total, 27 % des paramètres sont entraînés (28,9 millions sur 108,3 millions).
 
-**Pourquoi geler.** Avec 1 700 exemples d'entraînement par pli, entraîner tout BERT risque de lui faire oublier ce qu'il sait de la langue. Les premières couches, plus générales, servent telles quelles. Les dernières, plus proches de la tâche, s'adaptent.
+**Pourquoi geler.** Avec 1 700 exemples d'entraînement par fold, entraîner tout BERT risque de lui faire oublier ce qu'il sait de la langue. Les premières couches, plus générales, servent telles quelles. Les dernières, plus proches de la tâche, s'adaptent.
 
 **Les réglages**, fixés à l'avance et non ajustés : 8 couches gelées, 4 passes, taux d'apprentissage 5e-5, lots de 16, graine 42. Il n'y a pas de weight decay, car il réduirait aussi les lignes figées du vocabulaire.
 
-**Coût :** 17 à 23 minutes d'entraînement par pli sur un processeur, environ 1 h 45 pour les 5 plis. Les sentiments prédits sont enregistrés dans `data/processed/sentiment_bert_cv_predictions.json`.
+**Coût :** 17 à 23 minutes d'entraînement par fold sur un processeur, environ 1 h 45 pour les 5 folds. Les sentiments prédits sont enregistrés dans `data/processed/sentiment_bert_cv_predictions.json`.
 
 **Résultat de la classification seule** (vraies entités, validation croisée) :
 
@@ -254,7 +254,7 @@ Au total, 27 % des paramètres sont entraînés (28,9 millions sur 108,3 million
 | Dictionnaire | 0,555 | 0,420 |
 | **BERT, 8 couches gelées** | **0,868** | **0,855** |
 
-D'un pli à l'autre, l'accuracy de BERT va de 0,848 à 0,887.
+D'un fold à l'autre, l'accuracy de BERT va de 0,848 à 0,887.
 
 Les confusions (lignes : vrai sentiment ; colonnes : sentiment prédit) :
 
@@ -268,7 +268,7 @@ La plupart des erreurs se font avec `Neutral`. Positif et négatif sont rarement
 
 ### 5.4 La chaîne complète : NER puis sentiment (notebook 4.4)
 
-C'est la tâche du projet : on part du paragraphe seul, le NER trouve les entités, le classifieur leur donne un sentiment, et on mesure avec le F1 strict du 3.1 (début, fin et sentiment exacts). Pour chaque pli, le NER et le classifieur ont été entraînés sans ce pli.
+C'est la tâche du projet : on part du paragraphe seul, le NER trouve les entités, le classifieur leur donne un sentiment, et on mesure avec le F1 strict du 3.1 (début, fin et sentiment exacts). Pour chaque fold, le NER et le classifieur ont été entraînés sans ce fold.
 
 | Méthode | Précision | Rappel | F1 |
 |---|---|---|---|
@@ -305,7 +305,7 @@ Quand toutes les entités d'un paragraphe ont le même sentiment, le classifieur
 2. elle marque chaque entité trouvée avec `[ENT]` … `[/ENT]` et demande son sentiment au classifieur ;
 3. elle renvoie la liste des entités, chacune avec son nom, sa position (début et fin en caractères) et son sentiment.
 
-**Les modèles définitifs.** Les deux modèles sont réentraînés avec les réglages mesurés en validation croisée, sur les 774 paragraphes hors test (les 5 plis réunis). Cela prend 36 minutes sur un processeur. Ils sont enregistrés dans `data/models/final/` en demi-précision (environ 200 Mo chacun, hors git), puis relus en pleine précision. Le test n'a toujours pas servi : il servira une seule fois, à la fin du projet, pour mesurer cette fonction.
+**Les modèles définitifs.** Les deux modèles sont réentraînés avec les réglages mesurés en validation croisée, sur les 774 paragraphes hors test (les 5 folds réunis). Cela prend 36 minutes sur un processeur. Ils sont enregistrés dans `data/models/final/` en demi-précision (environ 200 Mo chacun, hors git), puis relus en pleine précision. Le test n'a toujours pas servi : il servira une seule fois, à la fin du projet, pour mesurer cette fonction.
 
 **Un essai sur des phrases inventées**, qui ne viennent pas du dataset :
 
