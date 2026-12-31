@@ -11,6 +11,10 @@ dependencies = [
     "torch==2.15.0",
     "transformers==5.25.0",
     "accelerate==1.16.0",
+    "openai>=3.76.1",
+    "python-dotenv>=1.2.5",
+    "tqdm>=4.70.1",
+    "sentence-transformers>=6.3.0",
 ]
 
 [build-system]
@@ -21,6 +25,7 @@ build-backend = "uv_build"
 dev = [
     "pandas-stubs==3.0.5.260914",
     "ruff==0.13.3",
+    "types-tqdm>=4.70.0.20261227",
 ]
 
 [tool.ruff]

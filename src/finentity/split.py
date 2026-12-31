@@ -8,6 +8,15 @@ from finentity.config import DATA_DIR
 
 SPLIT_PATH = DATA_DIR / "processed" / "split.json"
 
+NEAR_DUPLICATE_PAIRS = (
+    (893, 914),
+    (24, 39),
+    (611, 637),
+    (407, 437),
+    (727, 822),
+    (696, 746),
+)
+
 
 def split_into_folds(
     labels: list[str], groups: list[int], fold_count: int, seed: int

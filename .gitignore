@@ -4,3 +4,8 @@ __pycache__/
 .ipynb_checkpoints/
 data/raw/
 data/models/
+.ruff_cache/
+data/processed/llm_runs/
+data/processed/edge_cases_candidates.json
+.env.*
+!.env.example
